@@ -1,0 +1,16 @@
+# Local runtime
+.venv/
+node_modules/
+
+# SQLite demo database is created by server/seed.js
+server/data/anipes.db
+server/data/anipes.db-*
+
+# Scraper cache and screenshots
+tools/cache/
+tools/shots/
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+*.log

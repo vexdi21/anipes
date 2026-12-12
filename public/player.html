@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Плеер AniPes</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #05040a;
+      color: #f4f1ff;
+      font-family: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transition: filter 220ms ease;
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px);
+      mix-blend-mode: overlay;
+      opacity: 0.55;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 44%, rgba(2, 1, 6, 0.62) 100%);
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(10px, 2.2vw, 20px);
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: rgba(6, 4, 12, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .tag .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #8b5cf6;
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.24);
+    }
+
+    .quality {
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: rgba(6, 4, 12, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.82);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-bottom {
+      display: grid;
+      gap: 4px;
+      max-width: 72%;
+    }
+
+    .hud-title {
+      font-size: clamp(14px, 2.6vw, 21px);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-meta {
+      color: rgba(255, 255, 255, 0.62);
+      font-size: clamp(10px, 1.5vw, 12px);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .paused-chip {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(7, 5, 14, 0.62);
+      backdrop-filter: blur(6px);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.82);
+      pointer-events: none;
+    }
+
+    body.is-paused .paused-chip { display: flex; }
+
+    .progress-line {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .progress-line span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #8b5cf6, #38bdf8);
+      transition: width 240ms linear;
+    }
+
+    .hint {
+      position: fixed;
+      right: clamp(10px, 2.2vw, 20px);
+      bottom: clamp(14px, 2.4vw, 24px);
+      color: rgba(255, 255, 255, 0.34);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    @media (max-width: 600px) {
+      .hint { display: none; }
+      .hud-bottom { max-width: 88%; }
+    }
+  </style>
+</head>
+<body class="is-paused">
+  <canvas id="stage" role="img" aria-label="Демонстрационный плеер AniPes"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div class="hud" aria-hidden="true">
+    <div class="hud-top">
+      <span class="tag"><span class="dot"></span>AniPes demo</span>
+      <span class="quality" id="quality">1080p</span>
+    </div>
+    <div class="hud-bottom">
+      <p class="hud-title" id="title">AniPes</p>
+      <p class="hud-meta" id="meta">Серия 1 · 00:00 / 24:00</p>
+    </div>
+  </div>
+
+  <div class="paused-chip" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>
+    Пауза
+  </div>
+  <p class="hint">Клик или пробел: пауза и плей</p>
+  <div class="progress-line" aria-hidden="true"><span id="line"></span></div>
+
+  <script type="module" src="assets/js/player.js"></script>
+</body>
+</html>

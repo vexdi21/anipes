@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AniPes: демо аниме-кинотеатр с каталогом, расписанием серий, списками просмотра и прогрессом.">
+  <meta name="theme-color" content="#0b0a10">
+  <title>AniPes · аниме в одну ночь</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b0a10'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='none' stroke='%238b5cf6' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.4' fill='%23fbbf24'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/manrope-400-cyr.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/unbounded-600-cyr.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/fonts.css?v=20261212-24">
+  <link rel="stylesheet" href="assets/css/base.css?v=20261212-24">
+  <link rel="stylesheet" href="assets/css/components.css?v=20261212-24">
+  <link rel="stylesheet" href="assets/css/pages.css?v=20261212-24">
+</head>
+<body>
+  <a class="skip-link" href="#app">Перейти к содержимому</a>
+  <header id="site-header" class="site-header"></header>
+  <main id="app" tabindex="-1"></main>
+  <footer id="site-footer" class="site-footer"></footer>
+  <div id="overlays"></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+  <script src="assets/vendor/hls.min.js?v=20261212-24"></script>
+  <script type="module" src="assets/js/app.js?v=20261212-24"></script>
+  <script>
+    // Opening the file directly cannot work: modules and the API need HTTP.
+    if (location.protocol === 'file:') {
+      document.documentElement.innerHTML = '<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#0b0a10;color:#f5f3ff;font:16px/1.6 system-ui,sans-serif;text-align:center;padding:24px"><div><h1 style="font-size:20px;margin:0 0 8px">Нужен локальный сервер</h1><p style="margin:0 0 12px;color:#a9a4bd">Откройте терминал в папке проекта и запустите <code>node server.js</code>, затем перейдите на <a style="color:#a78bfa" href="http://localhost:4173">http://localhost:4173</a>.</p><p style="margin:0;color:#a9a4bd">Файл <code>index.html</code> напрямую не работает: браузер блокирует модули и запросы к API.</p></div></body>';
+    }
+  </script>
+</body>
+</html>

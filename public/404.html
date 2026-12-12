@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0a10">
+<title>Страница не найдена · AniPes</title>
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/base.css">
+<style>
+  body { min-height: 100dvh; display: grid; place-items: center; margin: 0; padding: 24px; background: var(--bg, #0b0a10); color: var(--text, #f2effb); font-family: var(--font-body, system-ui, sans-serif); }
+  main { max-width: 520px; text-align: center; }
+  h1 { font-family: var(--font-display, system-ui, sans-serif); font-size: clamp(26px, 5vw, 38px); margin: 0 0 12px; }
+  p { margin: 0 0 22px; color: var(--muted, #a9a2bd); line-height: 1.6; }
+  a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; background: var(--accent, #7c6cf5); color: #fff; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Такой страницы нет</h1>
+  <p>Возможно, ссылка устарела. Каталог, календарь и ежедневная загадка всегда на месте.</p>
+  <a id="home" href="./">На главную</a>
+</main>
+<script>
+  // GitHub Pages отдаёт этот файл для любого отсутствующего адреса, включая
+  // /anipes/api/health, поэтому ссылку считаем от первого сегмента пути.
+  (function () {
+    var parts = location.pathname.split('/').filter(Boolean);
+    var base = parts.length ? '/' + parts[0] + '/' : '/';
+    if (base === '/anipes/') base = '/anipes/';
+    document.getElementById('home').setAttribute('href', base);
+  }());
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+anime-dl-core>=0.5.1

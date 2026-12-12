@@ -1,0 +1,17 @@
+{
+  "name": "anipes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AniPes: демо аниме-кинотеатр с каталогом, списками и прогрессом просмотра",
+  "scripts": {
+    "start": "node server.js",
+    "streams": "python tools/stream-service.py",
+    "seed": "node server/seed.js --force",
+    "test": "node tools/smoke.mjs",
+    "fonts": "node tools/fetch-fonts.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
