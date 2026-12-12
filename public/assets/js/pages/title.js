@@ -1,9 +1,9 @@
-import { api, proxyStream, backendMode } from '../api.js?v=20261212-26';
-import { openAuth } from '../auth.js?v=20261212-26';
-import { entryFor, setEntry, store, progressLabel } from '../store.js?v=20261212-26';
-import { posterURI } from '../poster.js?v=20261212-26';
-import { bindRowNav, rowHTML } from '../components.js?v=20261212-26';
-import { enhancePlayerSelects, syncSelect } from '../dropdown.js?v=20261212-26';
+import { api, proxyStream, backendMode } from '../api.js?v=20261212-28';
+import { openAuth } from '../auth.js?v=20261212-28';
+import { entryFor, setEntry, store, progressLabel } from '../store.js?v=20261212-28';
+import { posterURI } from '../poster.js?v=20261212-28';
+import { bindRowNav, rowHTML } from '../components.js?v=20261212-28';
+import { enhancePlayerSelects, syncSelect } from '../dropdown.js?v=20261212-28';
 import {
   avatarHTML,
   esc,
@@ -18,7 +18,7 @@ import {
   statusLabel,
   toast,
   typeLabel,
-} from '../ui.js?v=20261212-26';
+} from '../ui.js?v=20261212-28';
 
 const STAR_COUNT = 10;
 const SOURCE_LABELS = {
@@ -134,7 +134,7 @@ function sourceLinksHTML(title) {
 
 function dubbingNote() {
   return backendMode() === 'cloud'
-    ? 'Озвучка AniLibria идёт из каталога через защищённый прокси. Другие озвучки в облачной версии не подбираются.'
+    ? 'AniLibria идёт из каталога через защищённый прокси. Остальные озвучки ищутся на AnimeGO и играются через Kodik или AniBoom, тоже через прокси.'
     : 'Озвучки и источники приходят из плеера AnimeGO через anime-dl-core по выбранной серии. AniLibria играет напрямую, остальные варианты появляются, только если у плеера есть эта серия.';
 }
 

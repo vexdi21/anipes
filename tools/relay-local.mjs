@@ -1,95 +1,67 @@
-// Local stand-in for supabase/functions/stream, used to check the relay without
-// deploying it. Same rules: no Origin header upstream, playlist entries rewritten
-// back to this server, host allowlist, range passthrough.
+// Local stand-in for the two Edge Functions, running the real function code on
+// Node so playback can be checked before anything is deployed.
 //
 //   node tools/relay-local.mjs 4780
 //
-// Then in the browser console on the preview page (cloud mode):
+// Serves both routes:
+//   POST /functions/v1/dubs      resolve one dubbing
+//   GET  /functions/v1/stream    relay a playlist or segment
+//
+// Then in the cloud page console:
 //   const api = await import('/anipes/assets/js/api.js');
-//   api.setStreamProxy('http://127.0.0.1:4780/stream');
+//   api.setStreamProxy('http://127.0.0.1:4780/functions/v1/stream');
+//   api.setDubsProxy('http://127.0.0.1:4780/functions/v1/dubs');
 
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
 
 const PORT = Number(process.argv[2] || 4780);
-const ALLOWED = [/(^|\.)libria\.fun$/i, /(^|\.)anilibria\.tv$/i, /(^|\.)anilibria\.top$/i];
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'range,content-type',
-  'Access-Control-Allow-Methods': 'GET,HEAD,OPTIONS',
-  'Access-Control-Expose-Headers': 'content-length,content-range,accept-ranges',
-};
-const PASS = ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag'];
+const BASE = `http://127.0.0.1:${PORT}`;
 
-const allowed = (url) => ALLOWED.some((re) => re.test(url.hostname));
+// The dubs function bakes its own address into every signed link, so it has to
+// see the local relay as its project URL.
+process.env.SUPABASE_URL = BASE;
 
-const rewrite = (text, base, self) => text.split(/\r?\n/).map((line) => {
-  const trimmed = line.trim();
-  if (!trimmed) return line;
-  const make = (value) => {
-    try {
-      const abs = new URL(value, base);
-      if (!allowed(abs)) return value;
-      return `${self}?u=${Buffer.from(abs.toString(), 'utf8').toString('base64url')}`;
-    } catch {
-      return value;
-    }
-  };
-  if (trimmed.startsWith('#')) return line.replace(/URI="([^"]+)"/g, (_m, v) => `URI="${make(v)}"`);
-  return make(trimmed);
-}).join('\n');
+const { handle: stream } = await import('../supabase/functions/stream/index.ts');
+const { handle: dubs } = await import('../supabase/functions/dubs/index.ts');
 
-const server = createServer(async (req, res) => {
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204, CORS);
-    return res.end();
-  }
-
-  const here = new URL(req.url, `http://127.0.0.1:${PORT}`);
-  const raw = here.searchParams.get('u');
-  if (!raw) {
-    res.writeHead(400, { ...CORS, 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end('Нужен адрес потока');
-  }
-
-  let target;
-  try {
-    target = new URL(Buffer.from(raw, 'base64url').toString('utf8'));
-  } catch {
-    res.writeHead(400, { ...CORS, 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end('Некорректный адрес');
-  }
-  if (!allowed(target)) {
-    res.writeHead(403, { ...CORS, 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end('Источник не разрешён');
-  }
-
-  const headers = { 'Accept-Encoding': 'identity' };
-  if (req.headers.range) headers.Range = req.headers.range;
-
-  let upstream;
-  try {
-    upstream = await fetch(target.toString(), { headers, redirect: 'follow' });
-  } catch {
-    res.writeHead(502, { ...CORS, 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end('Источник недоступен');
-  }
-
-  const type = (upstream.headers.get('content-type') || '').toLowerCase();
-  if (type.includes('mpegurl') || target.pathname.toLowerCase().endsWith('.m3u8')) {
-    const body = rewrite(await upstream.text(), upstream.url || target.toString(), `http://127.0.0.1:${PORT}/stream`);
-    res.writeHead(200, { ...CORS, 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' });
-    return res.end(body);
-  }
-
-  const out = { ...CORS };
-  PASS.forEach((name) => {
-    const value = upstream.headers.get(name);
-    if (value) out[name] = value;
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url || '/', BASE);
+  const body = await new Promise((resolve) => {
+    const chunks = [];
+    request.on('data', (chunk) => chunks.push(chunk));
+    request.on('end', () => resolve(Buffer.concat(chunks)));
   });
-  res.writeHead(upstream.status, out);
-  if (!upstream.body || req.method === 'HEAD') return res.end();
-  for await (const chunk of upstream.body) res.write(chunk);
-  res.end();
+
+  const relayed = new Request(url.toString(), {
+    method: request.method || 'GET',
+    headers: Object.entries(request.headers)
+      .filter(([, value]) => typeof value === 'string'),
+    body: request.method === 'GET' || request.method === 'HEAD' ? undefined : body,
+  });
+
+  try {
+    const answer = url.pathname.endsWith('/dubs') ? await dubs(relayed) : await stream(relayed);
+    const headers = {};
+    answer.headers.forEach((value, name) => {
+      if (name === 'content-length') return;
+      headers[name] = value;
+    });
+    if (url.pathname.endsWith('/dubs') || !answer.body) {
+      const payload = Buffer.from(await answer.arrayBuffer());
+      headers['content-length'] = String(payload.length);
+      response.writeHead(answer.status, headers);
+      response.end(payload);
+      return;
+    }
+    response.writeHead(answer.status, headers);
+    Readable.fromWeb(answer.body).pipe(response);
+  } catch (error) {
+    response.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+    response.end(String(error?.message || error));
+  }
 });
 
-server.listen(PORT, '127.0.0.1', () => console.log(`relay http://127.0.0.1:${PORT}/stream`));
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`relay on ${BASE}/functions/v1/stream and /functions/v1/dubs`);
+});

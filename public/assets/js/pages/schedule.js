@@ -1,6 +1,6 @@
-import { api } from '../api.js?v=20261212-26';
-import { posterURI } from '../poster.js?v=20261212-26';
-import { esc, formatDate, icon, plural, relativeDay, toast } from '../ui.js?v=20261212-26';
+import { api } from '../api.js?v=20261212-28';
+import { posterURI } from '../poster.js?v=20261212-28';
+import { esc, formatDate, icon, plural, relativeDay, toast } from '../ui.js?v=20261212-28';
 
 const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 

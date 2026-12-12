@@ -130,8 +130,15 @@ node tools/fetch-data.mjs all
 
    Если CLI не хочется ставить, тот же код можно вставить в Dashboard: Edge Functions → Deploy a new function → Via editor, имя `stream`, затем Deploy. Адрес функции уже лежит в `public/assets/js/config.js` (`STREAM_PROXY`). Пока функции нет, плеер честно пишет, что поток не отвечает, и не показывает заглушку.
 
-   Проверить прокси до деплоя можно локальным релеем: `node tools/relay-local.mjs 4780`, затем в консоли облачной страницы `const api = await import('/anipes/assets/js/api.js'); api.setStreamProxy('http://127.0.0.1:4780/stream');`.
-3. **Проверка адреса.** В `public/assets/js/config.js` лежат `SUPABASE_URL` и публикуемый ключ. Публикуемый ключ безопасен в браузере: таблицы закрыты RLS, а ответы игры отдают только функции `game_daily`, `game_guess` и `game_giveup`.
+   Проверить прокси до деплоя можно локальным релеем: `node tools/relay-local.mjs 4780`, затем в консоли облачной страницы `const api = await import('/anipes/assets/js/api.js'); api.setStreamProxy('http://127.0.0.1:4780/functions/v1/stream');`. Релей поднимает обе функции, поэтому рядом работает `api.setDubsProxy('http://127.0.0.1:4780/functions/v1/dubs')`.
+3. **Edge Function для остальных озвучек.** Каталог хранит только AniLibria, остальные озвучки лежат в плеерах AnimeGO. Функция `supabase/functions/dubs/index.ts` ищет тайтл на AnimeGO, забирает плееры нужной серии и разрешает Kodik и AniBoom в прямые ссылки, которые уже подписаны и обёрнуты в `stream`:
+
+   ```powershell
+   npx supabase functions deploy dubs --no-verify-jwt --project-ref wfcrovirmariciizosxq
+   ```
+
+   Тот же код можно вставить в Dashboard как новую функцию `dubs`. Без неё сайт работает как раньше: AniLibria из каталога, остальные озвучки помечены как недоступные. Проверить резолвер до деплоя можно локально: `node tools/test-cloud-play.mjs` разрешает реальный поток и прогоняет плейлист через функцию `stream`, а `node tools/relay-local.mjs 4780` поднимает её копию для проверки в браузере.
+4. **Проверка адреса.** В `public/assets/js/config.js` лежат `SUPABASE_URL` и публикуемый ключ. Публикуемый ключ безопасен в браузере: таблицы закрыты RLS, а ответы игры отдают только функции `game_daily`, `game_guess` и `game_giveup`.
 
 ### Пересборка статики
 
@@ -247,6 +254,7 @@ anipes/
     schema.sql               таблицы, RLS и SQL-функции ежедневной игры
     seed.sql                 каталог и пул персонажей для облачной версии
     functions/stream/        Edge Function: прокси HLS для GitHub Pages
+    functions/dubs/          Edge Function: озвучки AnimeGO → Kodik и AniBoom
   public/
     index.html               оболочка SPA
     player.html              отдельная страница плеера для прямых ссылок
@@ -278,6 +286,11 @@ anipes/
     make-supabase-seed.mjs   пересборка supabase/seed.sql
     serve-static.mjs         локальный предпросмотр сборки под /anipes/
     relay-local.mjs          локальная копия Edge Function для проверки плеера
+    test-cloud-play.mjs      проверка разрешения потока и плейлиста через функции
+    test-cloud-client.mjs    прогон облачного адаптера api.js без браузера
+    test-libria-relay.mjs    проверка неподписанных ссылок AniLibria и отказа чужим хостам
+    test-dubs-timing.mjs     замер холодного резолвера озвучек и кэша
+    test-dubs.mjs            запрос одной озвучки к резолверу
     stream-service.py        Python-сервис потоков на anime-dl-core
     requirements-streams.txt зависимости сервиса потоков
     cache/                   кэш API и страниц

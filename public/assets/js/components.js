@@ -1,8 +1,8 @@
-import { api } from './api.js?v=20261212-26';
-import { entryFor, logout, currentTheme, toggleTheme, store, progressLabel } from './store.js?v=20261212-26';
-import { openAuth } from './auth.js?v=20261212-26';
-import { posterURI } from './poster.js?v=20261212-26';
-import { avatarHTML, esc, formatDate, icon, relativeDay, releaseStatus, statusLabel, toast, typeLabel, openModal } from './ui.js?v=20261212-26';
+import { api } from './api.js?v=20261212-28';
+import { entryFor, logout, currentTheme, toggleTheme, store, progressLabel } from './store.js?v=20261212-28';
+import { openAuth } from './auth.js?v=20261212-28';
+import { posterURI } from './poster.js?v=20261212-28';
+import { avatarHTML, esc, formatDate, icon, relativeDay, releaseStatus, statusLabel, toast, typeLabel, openModal } from './ui.js?v=20261212-28';
 
 /* ------------------------------------------------------------------- logo */
 

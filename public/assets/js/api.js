@@ -1,5 +1,5 @@
-import { STREAM_PROXY } from './config.js?v=20261212-26';
-import * as cloud from './cloud.js?v=20261212-26';
+import { STREAM_PROXY, DUBS_PROXY } from './config.js?v=20261212-28';
+import * as cloud from './cloud.js?v=20261212-28';
 
 const TOKEN_KEY = 'anipes.token';
 const STATUSES = ['watching', 'planned', 'completed', 'on_hold', 'dropped'];
@@ -285,6 +285,66 @@ const gameResult = (data) => {
   return { ...data, answer };
 };
 
+/* ---------------------------------------------------------- dubbing lookup */
+
+// The dubs function is optional: an older deployment answers 404, and the
+// player then keeps working with the catalog's AniLibria alone. One miss per
+// session is enough to stop asking.
+let dubsReady = null;
+const dubsResponses = new Map();
+const DUB_CACHE_MS = 5 * 60 * 1000;
+
+// Lets a page point the resolver at a local copy while the deployed function is
+// still being set up. Neither the server build nor the catalog uses it.
+let dubsProxy = DUBS_PROXY;
+
+export function setDubsProxy(value) {
+  dubsProxy = String(value || '').trim();
+  dubsReady = null;
+  dubsResponses.clear();
+}
+
+const dubKey = (value) => String(value || '').trim().toLowerCase().replace(/ё/g, 'е');
+
+// A 404 means this deployment has no resolver function at all; anything else is
+// a bad minute upstream and deserves a retry rather than a dead-end message.
+const dubsOfflineNote = () => (dubsReady === false
+  ? 'Другие озвучки в этой сборке не подключены.'
+  : 'Поиск озвучек не ответил. Выберите озвучку ещё раз или нажмите «Повторить».');
+
+async function remoteStreams(payload) {
+  if (!dubsProxy || dubsReady === false) return null;
+
+  const key = JSON.stringify(payload);
+  const hit = dubsResponses.get(key);
+  if (hit && Date.now() - hit.at < DUB_CACHE_MS) return hit.value;
+
+  try {
+    const response = await fetch(dubsProxy, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (response.status === 404) {
+      dubsReady = false;
+      return null;
+    }
+    if (!response.ok) throw new Error(`Поиск озвучек ответил ${response.status}`);
+    const data = await response.json();
+    if (!data || data.ok === false) return null;
+    dubsReady = true;
+    dubsResponses.set(key, { at: Date.now(), value: data });
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// Edge Function `dubs` resolves AnimeGO players into relayed links. It is
+// optional: an older deployment answers 404 and the player falls back to the
+// catalog's AniLibria only.
+
 const cloudData = {
   async home() {
     const [home, data] = await Promise.all([file('data/home.json'), catalog()]);
@@ -379,11 +439,12 @@ const cloudData = {
     };
   },
 
-  // AniLibria streams live in the exported episode payload, so this endpoint
-  // only reports which dubbings exist. The player itself is fed by the catalog,
-  // with every URL relayed through STREAM_PROXY.
+  // AniLibria comes from the exported episode payload; every other dubbing is
+  // resolved by the dubs function, which turns AnimeGO players into links that
+  // are already wrapped in STREAM_PROXY.
   async streams(slug, params = {}) {
     const episode = Number(params.episode || 1);
+    const dub = String(params.dub || '').trim();
     const detail = await file(`data/titles/${encodeURIComponent(slug)}.json`).catch(() => null);
     const found = detail?.episodes?.find((item) => item.number === episode);
     const sources = found?.sources || {};
@@ -391,7 +452,7 @@ const cloudData = {
       .map(Number)
       .filter((value) => Number.isFinite(value))
       .sort((a, b) => b - a);
-    const streams = qualities.map((quality) => {
+    const catalogStreams = qualities.map((quality) => {
       const source = sources[quality];
       return {
         quality,
@@ -399,22 +460,78 @@ const cloudData = {
         url: proxyStream(source?.url || source),
       };
     });
+    const title = detail?.title;
 
+    const dubs = catalogStreams.length
+      ? [{ name: 'AniLibria', providers: ['AniLibria'] }]
+      : [];
+
+    if (dub && /^anilibria$/i.test(dub)) {
+      return {
+        ok: true,
+        available: Boolean(detail),
+        episode,
+        dub,
+        match: title ? { title: title.ru || slug } : null,
+        dubs,
+        providers: catalogStreams.length
+          ? [{ id: 'anilibria', player: 'anilibria', label: 'AniLibria', streams: catalogStreams }]
+          : [],
+        note: catalogStreams.length ? null : 'У этой серии нет потока AniLibria.',
+      };
+    }
+
+    const remote = title
+      ? await remoteStreams({
+        title: { ru: title.ru || '', orig: title.orig || '' },
+        episode,
+        ...(dub ? { dub } : {}),
+      })
+      : null;
+
+    (remote?.dubs || []).forEach((entry) => {
+      const known = dubs.find((item) => dubKey(item.name) === dubKey(entry.name));
+      if (known) {
+        known.providers = [...new Set([...known.providers, ...(entry.providers || [])])];
+      } else {
+        dubs.push({ name: entry.name, providers: entry.providers || [] });
+      }
+    });
+
+    if (!dub) {
+      return {
+        ok: true,
+        available: Boolean(detail),
+        episode,
+        match: remote?.match || (title ? { title: title.ru || slug } : null),
+        dubs,
+        providers: [],
+        note: remote || !title ? null : dubsOfflineNote(),
+      };
+    }
+
+    const providers = (remote?.providers || []).filter((provider) => provider.streams?.length);
     return {
       ok: true,
       available: Boolean(detail),
       episode,
-      match: detail ? { title: detail.title?.ru || slug } : null,
-      dubs: [{ name: 'AniLibria', providers: streams.length ? ['AniLibria'] : [] }],
-      providers: streams.length
-        ? [{ id: 'anilibria', player: 'anilibria', label: 'AniLibria', streams }]
-        : [],
-      note: null,
+      dub,
+      match: remote?.match || (title ? { title: title.ru || slug } : null),
+      dubs,
+      providers,
+      note: providers.length
+        ? null
+        : remote?.note || (remote ? 'Для этой озвучки поток не найден.' : dubsOfflineNote()),
     };
   },
 
   async streamsStatus() {
-    return { ok: Boolean(streamProxy), running: Boolean(streamProxy), cloud: true };
+    return {
+      ok: Boolean(streamProxy) && dubsReady !== false,
+      running: Boolean(streamProxy) && dubsReady !== false,
+      dubs: dubsReady !== false,
+      cloud: true,
+    };
   },
 
   async schedule(offset = 0) {
@@ -875,7 +992,8 @@ export function proxyStream(url) {
   if (!url || !/^https?:/i.test(url)) return url;
   if (backendMode() !== 'cloud') return url;
   if (!streamProxy) return url;
-  if (url.startsWith(streamProxy)) return url;
+  // The dubs function hands back links that already point at the relay.
+  if (url.startsWith(streamProxy) || /\/functions\/v1\/stream\?/.test(url)) return url;
   const encoded = btoa(unescape(encodeURIComponent(url)))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')

@@ -1,4 +1,4 @@
-import { api, getToken, setToken, setEntrySource } from './api.js?v=20261212-26';
+import { api, getToken, setToken, setEntrySource } from './api.js?v=20261212-28';
 
 const THEME_KEY = 'anipes.theme';
 const listeners = new Set();

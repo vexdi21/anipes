@@ -2,7 +2,7 @@
 // the source of truth, so existing code keeps working while the open menu gets
 // a designed popup instead of the OS list.
 
-import { icon } from './ui.js?v=20261212-26';
+import { icon } from './ui.js?v=20261212-28';
 
 let openMenu = null;
 let scrim = null;
