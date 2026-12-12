@@ -1,9 +1,9 @@
-import { api } from '../api.js?v=20261212-24';
-import { openAuth } from '../auth.js?v=20261212-24';
-import { entryFor, setEntry, store } from '../store.js?v=20261212-24';
-import { posterURI } from '../poster.js?v=20261212-24';
-import { bindRowNav, cardHTML, epCardHTML, rowHTML, sectionHTML } from '../components.js?v=20261212-24';
-import { esc, formatDate, icon, plural, relativeDay, releaseStatus, seasonLabel, statusLabel, toast, typeLabel } from '../ui.js?v=20261212-24';
+import { api } from '../api.js?v=20261212-25';
+import { openAuth } from '../auth.js?v=20261212-25';
+import { entryFor, setEntry, store } from '../store.js?v=20261212-25';
+import { posterURI } from '../poster.js?v=20261212-25';
+import { bindRowNav, cardHTML, epCardHTML, rowHTML, sectionHTML } from '../components.js?v=20261212-25';
+import { esc, formatDate, icon, plural, relativeDay, releaseStatus, seasonLabel, statusLabel, toast, typeLabel } from '../ui.js?v=20261212-25';
 
 function heroCopy(item) {
   const status = releaseStatus[item.status] || releaseStatus.completed;

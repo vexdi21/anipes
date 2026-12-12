@@ -1,7 +1,7 @@
-import { api } from '../api.js?v=20261212-24';
-import { openAuth } from '../auth.js?v=20261212-24';
-import { setUser, currentTheme, setTheme, store, logout, refreshLists } from '../store.js?v=20261212-24';
-import { posterURI } from '../poster.js?v=20261212-24';
+import { api } from '../api.js?v=20261212-25';
+import { openAuth } from '../auth.js?v=20261212-25';
+import { setUser, currentTheme, setTheme, store, logout, refreshLists } from '../store.js?v=20261212-25';
+import { posterURI } from '../poster.js?v=20261212-25';
 import {
   avatarHTML,
   esc,
@@ -13,7 +13,7 @@ import {
   relativeDay,
   statusLabel,
   toast,
-} from '../ui.js?v=20261212-24';
+} from '../ui.js?v=20261212-25';
 
 function gateHTML() {
   return `

@@ -1,5 +1,5 @@
-import { STREAM_PROXY } from './config.js?v=20261212-24';
-import * as cloud from './cloud.js?v=20261212-24';
+import { STREAM_PROXY } from './config.js?v=20261212-25';
+import * as cloud from './cloud.js?v=20261212-25';
 
 const TOKEN_KEY = 'anipes.token';
 const STATUSES = ['watching', 'planned', 'completed', 'on_hold', 'dropped'];
@@ -859,10 +859,15 @@ export const api = {
 };
 
 // The AniLibria CDN answers 503 to any request that carries an Origin header,
-// so a static build relays playlists and segments through a proxy.
+// so a static build relays playlists and segments through a proxy. The local
+// server already resolves remote dubbings to its own /api/play routes, so there
+// the URL is played as is. Wrapping an already wrapped URL would send the proxy
+// looking for itself, so a second pass is a no-op.
 export function proxyStream(url) {
   if (!url || !/^https?:/i.test(url)) return url;
+  if (backendMode() !== 'cloud') return url;
   if (!STREAM_PROXY) return url;
+  if (url.startsWith(STREAM_PROXY)) return url;
   const encoded = btoa(unescape(encodeURIComponent(url)))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
