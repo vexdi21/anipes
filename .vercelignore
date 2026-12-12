@@ -1,0 +1,9 @@
+# The Vercel build serves public/ and the two routes in api/. The local server,
+# the scraped cache and the screenshots are not part of either.
+server/data
+cache
+tools/shots
+tools/cache
+.git
+node_modules
+*.db

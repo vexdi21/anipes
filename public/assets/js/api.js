@@ -1,5 +1,5 @@
-import { STREAM_PROXY, DUBS_PROXY } from './config.js?v=20261212-28';
-import * as cloud from './cloud.js?v=20261212-28';
+import { STREAM_PROXY, DUBS_PROXY } from './config.js?v=20261212-29';
+import * as cloud from './cloud.js?v=20261212-29';
 
 const TOKEN_KEY = 'anipes.token';
 const STATUSES = ['watching', 'planned', 'completed', 'on_hold', 'dropped'];
@@ -993,7 +993,11 @@ export function proxyStream(url) {
   if (backendMode() !== 'cloud') return url;
   if (!streamProxy) return url;
   // The dubs function hands back links that already point at the relay.
-  if (url.startsWith(streamProxy) || /\/functions\/v1\/stream\?/.test(url)) return url;
+  if (
+    url.startsWith(streamProxy) ||
+    /\/functions\/v1\/stream\?/.test(url) ||
+    /\/api\/stream\?/.test(url)
+  ) return url;
   const encoded = btoa(unescape(encodeURIComponent(url)))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')

@@ -19,6 +19,16 @@ const USER_AGENT =
 const STREAM_SECRET = env('ANIPES_STREAM_SECRET') || 'anipes-stream-v1';
 const STREAM_BASE =
   env('SUPABASE_URL') || 'https://wfcrovirmariciizosxq.supabase.co';
+// Where the relay lives. On Supabase it is the sibling function; on Vercel the
+// two entry points sit next to each other under /api, and Vercel publishes its
+// own host in the environment, so no domain has to be configured by hand.
+const STREAM_ENDPOINT = (() => {
+  const explicit = env('STREAM_ENDPOINT');
+  if (explicit) return explicit.replace(/\/$/, '');
+  const vercel = env('VERCEL_PROJECT_PRODUCTION_URL') || env('VERCEL_URL');
+  if (vercel) return `https://${vercel.replace(/\/$/, '')}/api/stream`;
+  return `${STREAM_BASE}/functions/v1/stream`;
+})();
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -196,7 +206,7 @@ async function relay(url: string, headers: Record<string, string>): Promise<stri
   if (agent) payload.a = agent;
 
   const raw = b64url(JSON.stringify(payload));
-  return `${STREAM_BASE}/functions/v1/stream?u=${raw}&s=${await evidence(raw)}`;
+  return `${STREAM_ENDPOINT}?u=${raw}&s=${await evidence(raw)}`;
 }
 
 /* --------------------------------------------------------------- AnimeGO */

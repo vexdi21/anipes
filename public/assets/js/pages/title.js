@@ -1,9 +1,9 @@
-import { api, proxyStream, backendMode } from '../api.js?v=20261212-28';
-import { openAuth } from '../auth.js?v=20261212-28';
-import { entryFor, setEntry, store, progressLabel } from '../store.js?v=20261212-28';
-import { posterURI } from '../poster.js?v=20261212-28';
-import { bindRowNav, rowHTML } from '../components.js?v=20261212-28';
-import { enhancePlayerSelects, syncSelect } from '../dropdown.js?v=20261212-28';
+import { api, proxyStream, backendMode } from '../api.js?v=20261212-29';
+import { openAuth } from '../auth.js?v=20261212-29';
+import { entryFor, setEntry, store, progressLabel } from '../store.js?v=20261212-29';
+import { posterURI } from '../poster.js?v=20261212-29';
+import { bindRowNav, rowHTML } from '../components.js?v=20261212-29';
+import { enhancePlayerSelects, syncSelect } from '../dropdown.js?v=20261212-29';
 import {
   avatarHTML,
   esc,
@@ -18,7 +18,7 @@ import {
   statusLabel,
   toast,
   typeLabel,
-} from '../ui.js?v=20261212-28';
+} from '../ui.js?v=20261212-29';
 
 const STAR_COUNT = 10;
 const SOURCE_LABELS = {

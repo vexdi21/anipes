@@ -140,6 +140,26 @@ node tools/fetch-data.mjs all
    Тот же код можно вставить в Dashboard как новую функцию `dubs`. Без неё сайт работает как раньше: AniLibria из каталога, остальные озвучки помечены как недоступные. Проверить резолвер до деплоя можно локально: `node tools/test-cloud-play.mjs` разрешает реальный поток и прогоняет плейлист через функцию `stream`, а `node tools/relay-local.mjs 4780` поднимает её копию для проверки в браузере.
 4. **Проверка адреса.** В `public/assets/js/config.js` лежат `SUPABASE_URL` и публикуемый ключ. Публикуемый ключ безопасен в браузере: таблицы закрыты RLS, а ответы игры отдают только функции `game_daily`, `game_guess` и `game_giveup`.
 
+### Vercel вместо Supabase Functions
+
+AnimeGO отвечает `500` на адреса Supabase, поэтому бесплатный Supabase доводит до плеера только AniLibria. Тот же код работает на Vercel: `api/dubs.ts` и `api/stream.ts` это тонкие обёртки над функциями из `supabase/functions/`, а `vercel.json` отдаёт `public/` как статику. Копии нет: правка в `supabase/functions/dubs/index.ts` попадает и в Edge Function, и в Vercel.
+
+```powershell
+npx vercel --prod
+```
+
+Первая команда спросит логин и имя проекта, дальше она просто деплоит. Адрес `https://<проект>.vercel.app` отдаёт и сайт, и маршруты `/api/dubs`, `/api/stream`; `config.js` сам переключается на них, когда видит домен `vercel.app`. Supabase остаётся базой: вход, списки, история, комментарии и ежедневная игра.
+
+Если сайт остаётся на Pages, а на Vercel уезжают только функции, впишите адрес проекта в `STREAM_PROXY` и `DUBS_PROXY` руками.
+
+Проверить развёрнутые маршруты без браузера:
+
+```powershell
+node tools/test-live.mjs https://<проект>.vercel.app/api
+```
+
+Мост между Node-запросом и Web `Request`/`Response` лежит в `server/vercel-adapter.ts`, его локальная копия поднимается командой `node tools/serve-vercel.mjs 4790`. На бесплатном тарифе Vercel даёт 100 ГБ трафика в месяц: этого хватает на личный сайт, но не на толпу зрителей.
+
 ### Пересборка статики
 
 Каталог для Pages собирается из работающего локального сервера:
@@ -255,6 +275,10 @@ anipes/
     seed.sql                 каталог и пул персонажей для облачной версии
     functions/stream/        Edge Function: прокси HLS для GitHub Pages
     functions/dubs/          Edge Function: озвучки AnimeGO → Kodik и AniBoom
+  api/
+    dubs.ts                  тот же резолвер для Vercel
+    stream.ts                тот же релей для Vercel
+  vercel.json                статика public/ и маршруты api/
   public/
     index.html               оболочка SPA
     player.html              отдельная страница плеера для прямых ссылок
@@ -291,6 +315,8 @@ anipes/
     test-libria-relay.mjs    проверка неподписанных ссылок AniLibria и отказа чужим хостам
     test-dubs-timing.mjs     замер холодного резолвера озвучек и кэша
     test-dubs.mjs            запрос одной озвучки к резолверу
+    test-live.mjs            проверка развёрнутых маршрутов dubs и stream
+    serve-vercel.mjs         локальная копия маршрутов api/ для Vercel
     stream-service.py        Python-сервис потоков на anime-dl-core
     requirements-streams.txt зависимости сервиса потоков
     cache/                   кэш API и страниц
