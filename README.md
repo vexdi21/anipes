@@ -124,10 +124,13 @@ node tools/fetch-data.mjs all
 2. **Edge Function для видео.** CDN AniLibria отвечает `503` на любой запрос с заголовком `Origin`, поэтому браузер не может играть поток напрямую. Функция `supabase/functions/stream/index.ts` запрашивает поток без этого заголовка, переписывает плейлист и отдаёт его с CORS:
 
    ```powershell
-   supabase functions deploy stream --no-verify-jwt
+   npx supabase login
+   npx supabase functions deploy stream --no-verify-jwt --project-ref wfcrovirmariciizosxq
    ```
 
-   После деплоя адрес функции подставлен в `public/assets/js/config.js` (`STREAM_PROXY`). Если функции нет, плеер честно пишет, что поток не отвечает, и не показывает заглушку.
+   Если CLI не хочется ставить, тот же код можно вставить в Dashboard: Edge Functions → Deploy a new function → Via editor, имя `stream`, затем Deploy. Адрес функции уже лежит в `public/assets/js/config.js` (`STREAM_PROXY`). Пока функции нет, плеер честно пишет, что поток не отвечает, и не показывает заглушку.
+
+   Проверить прокси до деплоя можно локальным релеем: `node tools/relay-local.mjs 4780`, затем в консоли облачной страницы `const api = await import('/anipes/assets/js/api.js'); api.setStreamProxy('http://127.0.0.1:4780/stream');`.
 3. **Проверка адреса.** В `public/assets/js/config.js` лежат `SUPABASE_URL` и публикуемый ключ. Публикуемый ключ безопасен в браузере: таблицы закрыты RLS, а ответы игры отдают только функции `game_daily`, `game_guess` и `game_giveup`.
 
 ### Пересборка статики
@@ -149,15 +152,17 @@ node tools/serve-static.mjs 4174 /anipes/
 
 ### Публикация
 
+Репозиторий уже создан и связан с `origin`, Pages включён (Source: GitHub Actions). Дальше каждый пуш в `main` пересобирает сайт:
+
 ```powershell
-git init
 git add .
 git commit -m "anipes: каталог, плеер и ежедневная игра"
-git remote add origin https://github.com/vexdi21/anipes.git
-git push -u origin main
+git push origin main
 ```
 
-Workflow `.github/workflows/pages.yml` собирает Pages из `public/` при каждом пуше в `main`. В настройках репозитория остаётся выбрать Source: GitHub Actions. Файлы `public/.nojekyll` и `public/404.html` уже на месте: первый отключает обработку Jekyll, второй показывает понятную страницу вместо голого 404.
+Workflow `.github/workflows/pages.yml` собирает Pages из `public/`. Файлы `public/.nojekyll` и `public/404.html` уже на месте: первый отключает обработку Jekyll, второй показывает понятную страницу вместо голого 404.
+
+Если репозиторий когда-нибудь понадобится подключить заново: `git init`, `git branch -M main`, `git remote add origin https://github.com/vexdi21/anipes.git`, `git push -u origin main`.
 
 ## Плеер
 
@@ -226,39 +231,6 @@ Workflow `.github/workflows/pages.yml` собирает Pages из `public/` п�
 | GET | `/api/me/stats` | Статистика профиля |
 | GET | `/api/notifications` | Новые серии для списков |
 | POST | `/api/notifications/read` | Отметить уведомления прочитанными |
-
-## GitHub Pages и Supabase
-
-Сайт можно опубликовать как статику: каталог, главная, календарь и страницы тайтлов лежат готовыми файлами в `public/data`, а Supabase отвечает за вход, списки, историю, комментарии и ежедневную загадку.
-
-1. **Схема базы.** В Supabase откройте SQL Editor и выполните по очереди `supabase/schema.sql`, затем `supabase/seed.sql`. Скрипты идемпотентны: их можно запускать повторно.
-2. **Прокси потоков.** AniLibria отвечает 503 на запрос с заголовком `Origin`, а браузер всегда его отправляет. Файл `supabase/functions/stream/index.ts` переписывает плейлисты и сегменты. Разверните функцию:
-
-   ```powershell
-   supabase functions deploy stream --no-verify-jwt
-   ```
-
-   Адрес попадает в `public/assets/js/config.js` в `STREAM_PROXY`. Пока функция не развёрнута, каталог и всё остальное работают, а плеер честно пишет, что поток не отвечает.
-3. **Публикация.** Workflow `.github/workflows/pages.yml` собирает `public` и выкладывает на Pages при каждом пуше в `main`. В настройках репозитория выберите Source → GitHub Actions.
-
-   ```powershell
-   git init
-   git add .
-   git commit -m "AniPes: GitHub Pages build"
-   git branch -M main
-   git remote add origin https://github.com/vexdi21/anipes.git
-   git push -u origin main
-   ```
-
-Локально статическую сборку можно проверить без GitHub:
-
-```powershell
-node tools/serve-static.mjs 4174 /anipes/
-```
-
-Страница откроется на `http://127.0.0.1:4174/anipes/`. Приложение само определяет режим: если `api/health` отвечает, работает Node-сервер, иначе включаются статические JSON и Supabase. Принудительно включить облачный режим можно в консоли браузера: `localStorage.setItem('anipes.backend', 'cloud')`.
-
-`supabase/functions/stream` и UI-код не требуют секретных ключей: в браузере только publishable key, доступ ограничен RLS, а ответы загадки выдаются security-definer функциями.
 
 ## Структура
 
