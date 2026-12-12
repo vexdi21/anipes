@@ -140,9 +140,9 @@ async function request(url: string, init: RequestInit = {}, timeout = TIMEOUT): 
   try {
     return await ask(timeout);
   } catch (error) {
-    // AnimeGO and the players stall now and then. One retry on a plain read is
-    // cheaper than failing the whole lookup for half a minute.
-    if (method !== 'GET' || !isTimeout(error)) throw error;
+    // A dropped connection is worth one quick retry. A timeout already ate the
+    // whole budget, so retrying it only doubles the wait for the player.
+    if (method !== 'GET' || isTimeout(error)) throw error;
     return await ask(Math.round(timeout * 0.75));
   }
 }
@@ -150,6 +150,14 @@ async function request(url: string, init: RequestInit = {}, timeout = TIMEOUT): 
 function isTimeout(error: unknown): boolean {
   const name = (error as { name?: string } | null)?.name;
   return name === 'TimeoutError' || name === 'AbortError';
+}
+
+// Upstream failures used to reach the player as "The operation was aborted due
+// to timeout". Say what happened in plain Russian instead.
+function friendly(message: string): string {
+  return /abort|timeout|fetch failed|network|ECONN|socket/i.test(message)
+    ? 'AnimeGO не ответил. Попробуйте ещё раз через минуту.'
+    : message;
 }
 
 /* --------------------------------------------------------------- signing */
@@ -286,23 +294,25 @@ function isPartOf(item: AnimeItem, title: Title): boolean {
 }
 
 async function findAnime(title: Title): Promise<{ item: AnimeItem | null; note: string | null }> {
-  const queries = [title.ru, title.original, title.orig].filter(Boolean) as string[];
+  const queries = [...new Set([title.ru, title.original, title.orig].filter(Boolean) as string[])];
   const collected = new Map<string, AnimeItem>();
   let lastError: string | null = null;
 
-  for (const query of queries) {
-    try {
-      for (const item of await search(query)) {
+  // Three searches one after another used to add up to more than the browser
+  // was willing to wait. They are independent, so ask all of them at once.
+  const answers = await Promise.allSettled(queries.map((query) => search(query)));
+  answers.forEach((answer) => {
+    if (answer.status === 'fulfilled') {
+      for (const item of answer.value) {
         if (!collected.has(item.id)) collected.set(item.id, item);
       }
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
+    } else {
+      lastError = answer.reason instanceof Error ? answer.reason.message : String(answer.reason);
     }
-    if (collected.size >= 6) break;
-  }
+  });
 
   const ranked = [...collected.values()].sort((a, b) => score(b, queries, title.original) - score(a, queries, title.original));
-  if (!ranked.length) return { item: null, note: lastError || 'Поиск AnimeGO не вернул результатов' };
+  if (!ranked.length) return { item: null, note: lastError ? friendly(lastError) : 'Поиск AnimeGO не вернул результатов' };
 
   const best = ranked[0];
   if (score(best, queries, title.original) < 0.55) {
@@ -752,7 +762,7 @@ async function resolveDubs(
       providers: [],
       note: dubs.length
         ? 'AnimeGO отвечает нестабильно, показываю последний удачный список озвучек.'
-        : error instanceof Error ? error.message : 'У AnimeGO нет плееров для этой серии',
+        : friendly(error instanceof Error ? error.message : 'У AnimeGO нет плееров для этой серии'),
     };
     dubsCache.set(key, result, FAIL_TTL);
     return result;
