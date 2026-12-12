@@ -232,8 +232,11 @@ async function search(query: string, limit = 10): Promise<AnimeItem[]> {
   const response = await request(`${ANIMEGO}/search/anime?q=${encodeURIComponent(query)}`, {
     headers: { 'User-Agent': USER_AGENT, Accept: 'text/html' },
   });
-  if (response.status === 403 || response.status === 503) {
-    failure(`AnimeGO ответил ${response.status}: похоже на защиту Cloudflare`);
+  // AnimeGO answers 5xx to whole address ranges, Supabase among them. That is
+  // not a bug in the resolver, so say what actually happened instead of
+  // leaking a status code to the player.
+  if (response.status >= 500 || response.status === 403) {
+    failure('AnimeGO не пускает серверы сайта. Остальные озвучки временно недоступны.');
   }
   if (!response.ok) failure(`Поиск AnimeGO ответил ${response.status}`);
   const body = await response.text();
