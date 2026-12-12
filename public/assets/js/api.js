@@ -1,5 +1,5 @@
-import { STREAM_PROXY } from './config.js?v=20261212-25';
-import * as cloud from './cloud.js?v=20261212-25';
+import { STREAM_PROXY } from './config.js?v=20261212-26';
+import * as cloud from './cloud.js?v=20261212-26';
 
 const TOKEN_KEY = 'anipes.token';
 const STATUSES = ['watching', 'planned', 'completed', 'on_hold', 'dropped'];
@@ -414,7 +414,7 @@ const cloudData = {
   },
 
   async streamsStatus() {
-    return { ok: Boolean(STREAM_PROXY), running: Boolean(STREAM_PROXY), cloud: true };
+    return { ok: Boolean(streamProxy), running: Boolean(streamProxy), cloud: true };
   },
 
   async schedule(offset = 0) {
@@ -863,14 +863,22 @@ export const api = {
 // server already resolves remote dubbings to its own /api/play routes, so there
 // the URL is played as is. Wrapping an already wrapped URL would send the proxy
 // looking for itself, so a second pass is a no-op.
+let streamProxy = STREAM_PROXY;
+
+// Lets a page point playback at a local relay while the deployed function is
+// still being set up. Neither the server build nor the catalog uses it.
+export function setStreamProxy(value) {
+  streamProxy = String(value || '').trim();
+}
+
 export function proxyStream(url) {
   if (!url || !/^https?:/i.test(url)) return url;
   if (backendMode() !== 'cloud') return url;
-  if (!STREAM_PROXY) return url;
-  if (url.startsWith(STREAM_PROXY)) return url;
+  if (!streamProxy) return url;
+  if (url.startsWith(streamProxy)) return url;
   const encoded = btoa(unescape(encodeURIComponent(url)))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
-  return `${STREAM_PROXY}${STREAM_PROXY.includes('?') ? '&' : '?'}u=${encoded}`;
+  return `${streamProxy}${streamProxy.includes('?') ? '&' : '?'}u=${encoded}`;
 }

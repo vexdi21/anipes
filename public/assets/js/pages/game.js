@@ -1,7 +1,7 @@
-import { api } from '../api.js?v=20261212-25';
-import { posterURI } from '../poster.js?v=20261212-25';
-import { store } from '../store.js?v=20261212-25';
-import { esc, formatDate, icon, plural, toast } from '../ui.js?v=20261212-25';
+import { api } from '../api.js?v=20261212-26';
+import { posterURI } from '../poster.js?v=20261212-26';
+import { store } from '../store.js?v=20261212-26';
+import { esc, formatDate, icon, plural, toast } from '../ui.js?v=20261212-26';
 
 const STORE_KEY = 'anipes.game';
 const MAX_GUESSES = 6;

@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=20261212-25';
-import { cardHTML } from '../components.js?v=20261212-25';
+import { api } from '../api.js?v=20261212-26';
+import { cardHTML } from '../components.js?v=20261212-26';
 import {
   debounce,
   esc,
@@ -9,7 +9,7 @@ import {
   seasonLabel,
   skeletonGrid,
   typeLabel,
-} from '../ui.js?v=20261212-25';
+} from '../ui.js?v=20261212-26';
 
 const DEFAULTS = {
   q: '',

@@ -4,7 +4,7 @@
 // (and its realtime/storage code) would be dead weight. Every table is
 // guarded by RLS, so the publishable key below can live in the browser.
 
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=20261212-25';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=20261212-26';
 
 const SESSION_KEY = 'anipes.session';
 

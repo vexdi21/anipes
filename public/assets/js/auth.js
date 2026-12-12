@@ -1,5 +1,5 @@
-import { authFlow, login, register } from './store.js?v=20261212-25';
-import { esc, icon, openModal, toast } from './ui.js?v=20261212-25';
+import { authFlow, login, register } from './store.js?v=20261212-26';
+import { esc, icon, openModal, toast } from './ui.js?v=20261212-26';
 
 const DEMO = { email: 'demo@anipes.local', password: 'demo1234' };
 

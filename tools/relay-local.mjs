@@ -2,11 +2,11 @@
 // deploying it. Same rules: no Origin header upstream, playlist entries rewritten
 // back to this server, host allowlist, range passthrough.
 //
-//   node tools/relay-local.mjs 4290
+//   node tools/relay-local.mjs 4780
 //
-// Then in the browser console on the preview page:
+// Then in the browser console on the preview page (cloud mode):
 //   const api = await import('/anipes/assets/js/api.js');
-//   api.setStreamProxy('http://127.0.0.1:4290/stream');
+//   api.setStreamProxy('http://127.0.0.1:4780/stream');
 
 import { createServer } from 'node:http';
 

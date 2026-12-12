@@ -1,12 +1,12 @@
-import { initSession, onState, store, authFlow } from './store.js?v=20261212-25';
-import { closeAllDropdowns, openSearch, renderFooter, renderHeader } from './components.js?v=20261212-25';
-import { renderHome } from './pages/home.js?v=20261212-25';
-import { renderCatalog } from './pages/catalog.js?v=20261212-25';
-import { renderTitle } from './pages/title.js?v=20261212-25';
-import { renderProfile } from './pages/profile.js?v=20261212-25';
-import { renderSchedule } from './pages/schedule.js?v=20261212-25';
-import { renderGame } from './pages/game.js?v=20261212-25';
-import { posterURI } from './poster.js?v=20261212-25';
+import { initSession, onState, store, authFlow } from './store.js?v=20261212-26';
+import { closeAllDropdowns, openSearch, renderFooter, renderHeader } from './components.js?v=20261212-26';
+import { renderHome } from './pages/home.js?v=20261212-26';
+import { renderCatalog } from './pages/catalog.js?v=20261212-26';
+import { renderTitle } from './pages/title.js?v=20261212-26';
+import { renderProfile } from './pages/profile.js?v=20261212-26';
+import { renderSchedule } from './pages/schedule.js?v=20261212-26';
+import { renderGame } from './pages/game.js?v=20261212-26';
+import { posterURI } from './poster.js?v=20261212-26';
 
 // A missing poster file should never leave a broken image in the catalog.
 document.addEventListener('error', (event) => {
